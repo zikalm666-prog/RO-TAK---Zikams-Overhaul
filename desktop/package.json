@@ -1,8 +1,8 @@
 {
-  "name": "atak-overlay",
-  "version": "0.2.0",
-  "description": "Map overlay for games",
-  "author": "Rhys Evans",
+  "name": "ro-tak-overhaul-desktop",
+  "version": "0.7.6",
+  "description": "ATAK-inspired C2 tactical overlay desktop app for RO-TAK (Zikam's Overhaul)",
+  "author": "Zikam (@zikaalm)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -16,17 +16,27 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "com.rhysevans.atakoverlay",
-    "productName": "RO-TAK",
+    "appId": "com.zikam.rotakoverhaul",
+    "productName": "RO-TAK Overhaul",
     "files": [
       "main.js",
       "preload.js",
       "index.html",
+      "overhaul.css",
+      "overhaul.js",
       "frame.png",
       "frame-charcoal.png",
       "milsymbol.js",
       "symdata.js",
       "supabase.js",
+      "icon-192.png",
+      "icon-512.png",
+      "favicon.ico",
+      "fonts/**/*",
+      "images/**/*",
+      "!images/SawangFull.png",
+      "!images/Rono16k.png",
+      "!images/maps/**/*",
       "package.json"
     ],
     "directories": {
@@ -34,8 +44,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "rice-evans",
-      "repo": "RO-TAK"
+      "owner": "zikalm666-prog",
+      "repo": "RO-TAK---Zikams-Overhaul"
     },
     "mac": {
       "target": [

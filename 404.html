@@ -21,7 +21,7 @@
     .bg-img {
       position: fixed;
       inset: 0;
-      background: url('images/bg-tactical.png'), url('https://githubusercontent.com');
+      background: url('images/bg-tactical.png');
       background-position: center;
       background-size: cover;
       background-repeat: no-repeat;
@@ -255,10 +255,19 @@
   <script>
     const dBox = document.getElementById('diag-box');
     if (dBox) {
-      dBox.innerHTML =
-        '<span class="lbl">TARGET VECTOR:</span> ' + location.pathname + '<br>' +
-        '<span class="lbl">DIAGNOSTIC:   </span> <span class="warn">CRITICAL_404 // NO TACTICAL DATA AT SECTOR</span><br>' +
-        '<span class="lbl">RECOVERY:     </span> RE-ESTABLISH BASE UPLINK TO RESUME OPS';
+      dBox.textContent = '';
+      const addLine = (label, text, cls) => {
+        const lbl = document.createElement('span');
+        lbl.className = 'lbl';
+        lbl.textContent = label;
+        const val = document.createElement('span');
+        if (cls) val.className = cls;
+        val.textContent = text;
+        dBox.append(lbl, ' ', val, document.createElement('br'));
+      };
+      addLine('TARGET VECTOR:', location.pathname);
+      addLine('DIAGNOSTIC:   ', 'CRITICAL_404 // NO TACTICAL DATA AT SECTOR', 'warn');
+      addLine('RECOVERY:     ', 'RE-ESTABLISH BASE UPLINK TO RESUME OPS');
     }
 
     const zuluEl = document.getElementById('hud-zulu');

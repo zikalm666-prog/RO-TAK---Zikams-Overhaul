@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         RO-TAK - Zikam's Tactical Overhaul
 // @namespace    https://github.com
-// @version      0.7.4b
-// @description  RO-TAK C2 UI Overhaul, Right-Click Radial Menu, Guided 9-Line MEDEVAC/CAS, MGRS Telemetry & Native Maps for RO-TAK
+// @version      0.7.6
+// @description  RO-TAK C2 UI Overhaul, Right-Click Radial Menu, Guided 9-Line MEDEVAC/CAS, Squad ORBAT, MGRS Telemetry & Native Maps for RO-TAK
 // @author       Zikam (@zikaalm)
 // @icon         https://raw.githubusercontent.com/zikalm666-prog/RO-TAK---Zikams-Overhaul/main/icon-192.png
 // @match        https://ro-tak.vercel.app/*
@@ -29,9 +29,9 @@
   'use strict';
 
   // config: release repo target, pinned version and cache timings
-  const SCRIPT_VERSION = '0.7.4b';
+  const SCRIPT_VERSION = '0.7.6';
   const REPO_SLUG = 'zikalm666-prog/RO-TAK---Zikams-Overhaul';
-  const REPO_REF = 'v0.7.4b';            
+  const REPO_REF = 'v0.7.6';
   const REPO_URL = 'https://github.com/' + REPO_SLUG;
   const RAW_ROOT = 'https://raw.githubusercontent.com/' + REPO_SLUG + '/';
   const DOWNLOAD_URL = RAW_ROOT + 'main/zikam-rotak-overhaul.user.js';
@@ -55,12 +55,14 @@
   ]);
 
   const FORCE_REPO_ASSETS = new Set(['icon-192.png', 'icon-512.png']);
+  const REPO_SCRIPTS = ['milsymbol.js', 'symdata.js', 'supabase.js', 'overhaul.js'];
+  const REPO_STYLES = ['overhaul.css'];
 
-  const LAZY_ASSET_RE = /(^|\/)(SawangFull|Rono16k)\.png$/i;
+  const LAZY_ASSET_RE = /(?:^|\/)(?:(?:SawangFull|Rono16k)\.png|maps\/.+)$/i;
   const SAFE_ASSET_RE = /^(images\/[\w\-.\/]+\.(png|jpe?g|webp|gif|ico|svg)|icon-(192|512)\.png)$/i;
 
-  const APP_ROUTES = ['/', '/index.html', '/play', '/play/'];
-  const SKIP_PREFIXES = ['/api/', '/_vercel/', '/.well-known/'];
+  const APP_ROUTES = ['/', '/index.html', '/play', '/play/', '/privacy', '/privacy/', '/tos', '/tos/'];
+  const SKIP_PREFIXES = ['/api/', '/_vercel/', '/.well-known/', '/op-hurricane'];
 
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', svg: 'image/svg+xml' };
   const log = (...a) => console.log('[RO-TAK Overhaul]', ...a);
@@ -103,7 +105,7 @@
     root.innerHTML =
       '<head><meta charset="utf-8"><title>RO-TAK // Zikam\'s Overhaul</title></head>' +
       '<body style="margin:0;background:#090b09;color:#00ff41;font-family:monospace;display:flex;align-items:center;justify-content:center;height:100vh;">' +
-      '<div style="border:1px solid #00ff41;padding:18px 30px;background:#0d100d;text-align:center;max-width:80vw;">' +
+      '<div style="border:1px solid #00ff41;padding:18px 30px;background:#0d100d;text-align:center;max-width:85vw;">' +
       '<div style="font-size:15px;font-weight:800;letter-spacing:2px;">INITIALIZING RO-TAK OVERHAUL...</div>' +
       '<div id="rotak-status" style="font-size:10px;color:#94a3b8;margin-top:6px;">SYNCING MODULES FROM GITHUB</div>' +
       '<div id="rotak-actions" style="margin-top:12px;"></div>' +
@@ -111,23 +113,30 @@
   }
   function setStatus(msg, isError) {
     log(msg);
-    const el = document.getElementById('rotak-status');
+    let el = document.getElementById('rotak-status');
+    if (!el && isError) { renderLoadingScreen(); el = document.getElementById('rotak-status'); }
     if (!el) return;
     el.textContent = msg;
     el.style.color = isError ? '#ff4d4d' : '#94a3b8';
   }
   function showErrorActions() {
-    const box = document.getElementById('rotak-actions');
+    let box = document.getElementById('rotak-actions');
+    if (!box) { renderLoadingScreen(); box = document.getElementById('rotak-actions'); }
     if (!box) return;
-    const css = 'display:inline-block;margin:0 4px;padding:6px 12px;border:1px solid #00ff41;background:#0d100d;color:#00ff41;font:700 10px monospace;letter-spacing:1px;text-decoration:none;cursor:pointer;';
+    const css = 'display:inline-block;margin:4px;padding:6px 12px;border:1px solid #00ff41;background:#0d100d;color:#00ff41;font:700 10px monospace;letter-spacing:1px;text-decoration:none;cursor:pointer;';
     box.textContent = '';
     const retry = document.createElement('a');
     retry.textContent = 'RETRY'; retry.style.cssText = css; retry.href = location.href;
     retry.onclick = function (e) { e.preventDefault(); location.reload(); };
+    const reset = document.createElement('a');
+    reset.textContent = 'RESET CACHE'; reset.style.cssText = css + 'border-color:#ff9900;color:#ff9900;';
+    const rUrl = new URL(location.href); rUrl.searchParams.set('rotak', 'reset');
+    reset.href = rUrl.toString();
     const orig = document.createElement('a');
-    orig.textContent = 'LOAD ORIGINAL RO-TAK'; orig.style.cssText = css;
-    orig.href = location.pathname + '?rotak=off';
-    box.append(retry, orig);
+    orig.textContent = 'LOAD ORIGINAL RO-TAK'; orig.style.cssText = css + 'border-color:#ff4d4d;color:#ff4d4d;';
+    const oUrl = new URL(location.href); oUrl.searchParams.set('rotak', 'off');
+    orig.href = oUrl.toString();
+    box.append(retry, reset, orig);
   }
 
   // tampermonkey network helpers with automatic retry
@@ -153,7 +162,6 @@
       } catch (e) { reject(e); }
     });
   }
-  // Retries network hiccups, but never retries a definitive 404/403.
   async function gmGetRetry(url, opts, tries) {
     let last;
     for (let i = 0; i < tries; i++) {
@@ -177,7 +185,7 @@
     });
   }
 
-  // indexeddb cache: stores large 15k/16k map textures locally
+  // indexeddb cache: stores large 15k/16k map textures and pinned code bundles locally
   const DB_NAME = 'rotak-overhaul-cache', STORE = 'assets';
   let dbPromise = null;
   function openDb() {
@@ -210,6 +218,27 @@
   const idbGet = (k) => idb('readonly', (s) => s.get(k));
   const idbPut = (k, v) => idb('readwrite', (s) => s.put(v, k));
   const idbClear = () => idb('readwrite', (s) => s.clear());
+  async function idbTotalBytes() {
+    const db = await openDb();
+    if (!db) return 0;
+    return new Promise((resolve) => {
+      let total = 0;
+      try {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).openCursor();
+        req.onsuccess = () => {
+          const cur = req.result;
+          if (!cur) return;
+          const v = cur.value;
+          if (v && typeof v.size === 'number') total += v.size;
+          else if (v && typeof v.text === 'string') total += v.text.length;
+          cur.continue();
+        };
+        tx.oncomplete = () => resolve(total);
+        tx.onerror = () => resolve(total);
+      } catch (_) { resolve(0); }
+    });
+  }
   let persistAsked = false;
   function askPersist() {
     if (persistAsked) return;
@@ -238,7 +267,6 @@
     });
   }
 
-  // Stale-while-revalidate: serve the cached copy now, check GitHub in the background.
   function revalidate(p, hit) {
     if (Date.now() - (hit.checked || 0) < REVALIDATE_MS) return;
     GM_xmlhttpRequest({
@@ -273,7 +301,34 @@
     return got.blob;
   }
 
-  // postmessage bridge: passes blob urls to bypass vercel csp safely
+  // fetch repo code files (milsymbol.js, symdata.js, supabase.js, overhaul.css, overhaul.js) paired to our pinned ref
+  async function loadRepoCode(file, useCacheOnly) {
+    const key = 'code:' + contentRef + ':' + file;
+    const hit = await idbGet(key);
+    if (hit && typeof hit.text === 'string' && hit.text.length > 0 && (useCacheOnly || contentRef !== 'main')) {
+      return hit.text;
+    }
+    if (useCacheOnly) {
+      const mainHit = await idbGet('code:main:' + file);
+      if (mainHit && typeof mainHit.text === 'string') return mainHit.text;
+      return null;
+    }
+    try {
+      const bust = contentRef === 'main' ? '?t=' + Date.now() : '';
+      const res = await gmGetRetry(contentBase + file + bust, {}, 2);
+      const text = res.responseText || '';
+      if (text.length > 0) {
+        await idbPut(key, { text, size: text.length, ref: contentRef, checked: Date.now() });
+        return text;
+      }
+    } catch (e) {
+      log('repo code fetch failed for ' + file + ':', e.message);
+      if (hit && typeof hit.text === 'string') return hit.text;
+    }
+    return null;
+  }
+
+  // postmessage bridge: passes blob urls & system cache actions cleanly
   const assetCache = new Map();
   function resolveAsset(p, mode, interactive) {
     const key = mode + ':' + p;
@@ -287,7 +342,21 @@
   window.addEventListener('message', (ev) => {
     if (ev.origin !== location.origin) return;
     const d = ev.data;
-    if (typeof d !== 'string' || d.indexOf('rotak:req:') !== 0) return;
+    if (typeof d !== 'string') return;
+
+    if (d.indexOf('rotak:sys:') === 0 && d.indexOf('rotak:sys:res:') !== 0) {
+      let req;
+      try { req = JSON.parse(d.slice(10)); } catch (_) { return; }
+      const replySys = (o) => window.postMessage('rotak:sys:res:' + JSON.stringify(o), location.origin);
+      if (req.action === 'info') {
+        idbTotalBytes().then((idbBytes) => replySys({ id: req.id, idbBytes })).catch(() => replySys({ id: req.id, idbBytes: 0 }));
+      } else if (req.action === 'clear') {
+        clearCaches().then(() => replySys({ id: req.id, ok: true })).catch(() => replySys({ id: req.id, ok: false }));
+      }
+      return;
+    }
+
+    if (d.indexOf('rotak:req:') !== 0) return;
     let req;
     try { req = JSON.parse(d.slice(10)); } catch (_) { return; }
     const reply = (o) => window.postMessage('rotak:res:' + JSON.stringify(o), location.origin);
@@ -308,24 +377,24 @@
   }
   function saveGood(file, src, pkg) {
     try {
+      if (!src || !looksValid(src.text)) return;
       const prev = GM_getValue(goodKey(file), null);
-      if (prev && prev.text === src.text) return;
+      if (prev && prev.text === src.text && prev.ref === src.ref) return;
       GM_setValue(goodKey(file), { text: src.text, ref: src.ref, pkg: pkg || null, time: Date.now(), script: SCRIPT_VERSION });
       log('saved last good build of ' + file + ' (' + src.ref + ')');
     } catch (e) { log('could not cache build:', e.message); }
   }
   async function clearCaches() {
     try { GM_deleteValue(goodKey('index.html')); GM_deleteValue(goodKey('404.html')); } catch (_) {}
+    assetCache.clear();
     await idbClear();
     log('caches cleared');
   }
-  // A build is only stored as "good" if it ran for a few seconds without uncaught script errors.
-  // Best effort: if the browser does not forward page errors to the userscript, it just caches.
   function watchHealth(onGood) {
     let bad = 0;
     const onErr = (e) => {
       const t = e && e.target;
-      if (t && t !== window && t.tagName && t.tagName !== 'SCRIPT') return; // broken <img> etc. is not fatal
+      if (t && t !== window && t.tagName && t.tagName !== 'SCRIPT') return;
       const m = String((e && (e.message || (e.reason && e.reason.message))) || '');
       if (/ResizeObserver/i.test(m)) return;
       bad++;
@@ -347,7 +416,6 @@
       const res = await gmGetRetry(contentBase + file + bust(), {}, 2);
       return { text: res.responseText, ref: contentRef };
     } catch (e) {
-      // Pin missing (tag not created yet): fall back to main instead of breaking.
       if (e.status === 404 && contentRef !== 'main') {
         log('pin "' + contentRef + '" not found, falling back to main');
         fallBackToMain();
@@ -362,7 +430,6 @@
       .then((res) => JSON.parse(res.responseText))
       .catch((e) => { log('package.json not available:', e.message); return null; });
   }
-  // Newest released script = @version of the user.js on main (what Tampermonkey itself updates from).
   function fetchLatestScriptVersion() {
     return gmGet(DOWNLOAD_URL + '?t=' + Date.now(), { timeout: 8000 })
       .then((res) => { const m = /@version\s+(\S+)/.exec((res.responseText || '').slice(0, 3000)); return m ? m[1] : ''; })
@@ -375,31 +442,26 @@
     return false;
   }
 
-  // html rewrite: patch csp headers and asset urls
-  const ASSET_RE = /(?<![\w:.\/-])(?:\.\/|\/)?(images\/[\w\-.\/]+\.(?:png|jpe?g|webp|gif|ico)|icon-(?:192|512)\.png)(?![\w\-])/gi;
+  // html rewrite: patch csp headers, manifest and targeted HUD version
+  const ASSET_RE = /(?<![\w:.\/-])(?:\.\/|\/)?(images\/[\w\-.\/]+\.(?:png|jpe?g|webp|gif|ico|svg)|icon-(?:192|512)\.png)(?![\w\-])/gi;
 
   function isEagerRepoAsset(p) {
     if (FORCE_REPO_ASSETS.has(p)) return true;
     if (UPSTREAM_ASSETS.has(p)) return false;
     if (LAZY_ASSET_RE.test(p)) return false;
-    return true; // unknown to upstream => it only exists in the repo
+    return true;
   }
 
   function rewriteHtml(html, pkg) {
     let out = html
       .replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, '')
-      .replace(/src=["']\.?\/?milsymbol\.js["']/g, 'src="https://ro-tak.vercel.app/milsymbol.js"')
-      .replace(/src=["']\.?\/?symdata\.js["']/g, 'src="https://ro-tak.vercel.app/symdata.js"')
-      .replace(/src=["']\.?\/?supabase\.js["']/g, 'src="https://ro-tak.vercel.app/supabase.js"')
       .replace(/<link rel="manifest"[^>]*>/i, '');
 
     if (MODE === '404') {
-      out = out
-        .replace(/,\s*url\(['"]https:\/\/githubusercontent\.com['"]\)/g, '') // dead fallback url in 404.html
-        .replace(/href=["']https:\/\/github\.com["']/g, 'href="' + REPO_URL + '"');
+      out = out.replace(/href=["']https:\/\/github\.com["']/g, 'href="' + REPO_URL + '"');
     }
     if (pkg && pkg.version) {
-      out = out.replace(/\bv\d+\.\d+\.\d+[a-z]*\b/g, 'v' + pkg.version);
+      out = out.replace(/(id=["']atak-(?:hero|foot)-ver["'][^>]*>)([^<]*)(<\/)/gi, '$1v' + pkg.version + '$3');
     }
     return out;
   }
@@ -426,13 +488,13 @@
     return html.replace(ASSET_RE, (m, p) => urls.get(p) || m);
   }
 
-  // client hook: runs in page context for native map loading
+  // client hook: runs in page context for native map loading & metadata exposure
   function pageHook(cfg) {
     var pending = {}, seq = 0;
     window.addEventListener('message', function (ev) {
       if (ev.origin !== location.origin || typeof ev.data !== 'string') return;
       var o;
-      if (ev.data.indexOf('rotak:prog:') === 0) {   // download progress -> map loading HUD
+      if (ev.data.indexOf('rotak:prog:') === 0) {
         try { o = JSON.parse(ev.data.slice(11)); } catch (_) { return; }
         try { if (window.atakLoadProgress) window.atakLoadProgress(o); } catch (_) {}
         return;
@@ -457,7 +519,6 @@
     };
     var spinner = function (on) { try { if (window.showAtakLoading) window.showAtakLoading(on); } catch (_) {} };
 
-    // lazy repo images for setImg() (native maps Sawang / Ronograd)
     if (typeof setImg === 'function') {
       var prevSetImg = setImg;
       setImg = function (src, opt) {
@@ -466,10 +527,26 @@
         return ask(src, 'blob')
           .then(function (u) { return prevSetImg(u, opt); })
           .then(function (ok) { return ok ? true : ask(src, 'data').then(function (u) { return prevSetImg(u, opt); }); })
+          .then(function (ok) { if (!ok) spinner(false); return !!ok; })
           .catch(function (e) { console.error('[RO-TAK Overhaul] map load failed:', e); spinner(false); return false; });
       };
     }
-    window.__ROTAK_OVERHAUL__ = { script: cfg.scriptVersion, pin: cfg.pin, ref: cfg.ref, fromCache: cfg.fromCache, repo: cfg.repoUrl };
+    window.__ROTAK_OVERHAUL__ = {
+      script: cfg.scriptVersion,
+      pkgVersion: cfg.pkgVersion || cfg.scriptVersion,
+      pin: cfg.pin,
+      ref: cfg.ref,
+      fromCache: cfg.fromCache,
+      repo: cfg.repoUrl,
+      mode: 'userscript'
+    };
+    try {
+      var v = cfg.pkgVersion || cfg.scriptVersion;
+      var hv = document.getElementById('atak-hero-ver');
+      var fv = document.getElementById('atak-foot-ver');
+      if (hv) hv.textContent = 'v' + v;
+      if (fv) fv.textContent = 'v' + v;
+    } catch (_) {}
   }
 
   // ui status badges (offline indicator & update banner)
@@ -485,35 +562,79 @@
     } catch (_) {}
   }
 
-  // mount: replace document root and execute scripts sequentially
-  function mountHtml(html) {
+  // mount: replace document root, inline paired repo styles/scripts cleanly under CSP
+  function mountHtml(html, codeMap) {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
+
+    // Inline repo stylesheets (e.g. overhaul.css) so CSP 'unsafe-inline' allows them cleanly
+    parsed.querySelectorAll('link[rel="stylesheet"]').forEach((lnk) => {
+      const href = normPath(lnk.getAttribute('href') || '');
+      if (REPO_STYLES.includes(href) && codeMap.has(href)) {
+        const st = parsed.createElement('style');
+        st.setAttribute('data-rotak-style', href);
+        st.textContent = codeMap.get(href);
+        lnk.replaceWith(st);
+      }
+    });
+
     const scripts = Array.from(parsed.querySelectorAll('script'));
     scripts.forEach((s) => s.remove());
 
     const root = document.documentElement || document.appendChild(document.createElement('html'));
     root.innerHTML = parsed.documentElement.innerHTML;
 
-    return scripts.reduce((chain, oldScript) => chain.then(() => new Promise((resolve) => {
+    // Pre-seed supabase.js from our repo before the main script runs (libReady checks window.supabase)
+    const preScripts = [];
+    if (MODE === 'app' && codeMap.has('supabase.js')) {
+      preScripts.push({ inline: codeMap.get('supabase.js'), name: 'supabase.js' });
+    }
+
+    const queue = [];
+    let preInjected = false;
+    scripts.forEach((oldScript) => {
+      const rawSrc = oldScript.getAttribute('src') || '';
+      const normSrc = normPath(rawSrc);
+      if (!rawSrc && !preInjected && preScripts.length) {
+        preInjected = true;
+        preScripts.forEach((ps) => queue.push({ text: ps.inline, attrs: [] }));
+      }
+      if (rawSrc && REPO_SCRIPTS.includes(normSrc)) {
+        if (codeMap.has(normSrc)) {
+          queue.push({ text: codeMap.get(normSrc), attrs: [] });
+        } else if (normSrc === 'milsymbol.js' || normSrc === 'symdata.js' || normSrc === 'supabase.js') {
+          queue.push({ src: 'https://ro-tak.vercel.app/' + normSrc, attrs: [] });
+        }
+      } else {
+        queue.push({
+          src: rawSrc,
+          text: oldScript.textContent,
+          attrs: Array.from(oldScript.attributes).map((a) => [a.name, a.value])
+        });
+      }
+    });
+
+    return queue.reduce((chain, item) => chain.then(() => new Promise((resolve) => {
       const s = document.createElement('script');
-      for (const attr of oldScript.attributes) s.setAttribute(attr.name, attr.value);
-      if (oldScript.src) {
+      item.attrs.forEach(([k, v]) => { if (k !== 'src') s.setAttribute(k, v); });
+      if (item.src) {
+        s.src = item.src;
         s.async = false;
         s.onload = () => resolve();
-        s.onerror = () => { console.error('[RO-TAK Overhaul] script failed:', oldScript.src); resolve(); };
+        s.onerror = () => { console.error('[RO-TAK Overhaul] script failed:', item.src); resolve(); };
         document.body.appendChild(s);
       } else {
-        s.textContent = oldScript.textContent;
+        s.textContent = item.text || '';
         try { document.body.appendChild(s); } catch (e) { console.error('[RO-TAK Overhaul] inline script error:', e); }
         resolve();
       }
     })), Promise.resolve());
   }
 
-  function runPageHook(src, fromCache) {
+  function runPageHook(src, pkg, fromCache) {
     const cfg = {
       upstream: Array.from(UPSTREAM_ASSETS),
       scriptVersion: SCRIPT_VERSION,
+      pkgVersion: (pkg && pkg.version) || SCRIPT_VERSION,
       pin: REPO_REF,
       ref: src.ref,
       fromCache: !!fromCache,
@@ -553,11 +674,21 @@
         throw netErr || new Error('No cached build available yet (open the site once with a working connection)');
       }
 
+      const codeMap = new Map();
+      if (MODE === 'app') {
+        setStatus('SYNCING OVERHAUL MODULES...');
+        const codeFiles = REPO_STYLES.concat(REPO_SCRIPTS);
+        await Promise.all(codeFiles.map(async (cf) => {
+          const text = await loadRepoCode(cf, fromCache);
+          if (text) codeMap.set(cf, text);
+        }));
+      }
+
       setStatus('SYNCING ASSETS...');
       const prepared = await inlineRepoAssets(rewriteHtml(src.text, pkg));
       setStatus('MOUNTING...');
-      await mountHtml(prepared);
-      if (MODE === 'app') runPageHook(src, fromCache);
+      await mountHtml(prepared, codeMap);
+      if (MODE === 'app') runPageHook(src, pkg, fromCache);
       log('mounted OK (' + MODE + ') | build from ' + src.ref + (fromCache ? ' (CACHE)' : '') + (pkg && pkg.version ? ' | package.json v' + pkg.version : ''));
 
       if (fromCache) {
@@ -571,7 +702,7 @@
       }
     } catch (err) {
       console.error('[RO-TAK Overhaul]', err);
-      setStatus('ERROR: ' + (err && err.message ? err.message : err), true);
+      setStatus('CRITICAL ERROR: ' + (err && err.message ? err.message : err), true);
       showErrorActions();
     }
   })();
