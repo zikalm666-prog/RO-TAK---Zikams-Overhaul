@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const OVERHAUL_VERSION = '0.7.6';
+  const OVERHAUL_VERSION = '0.7.8';
   const REPO_URL = 'https://github.com/zikalm666-prog/RO-TAK---Zikams-Overhaul';
   const RELEASES_URL = REPO_URL + '/releases/latest';
   const LAZY_MAP_RE = /(?:^|\/)(?:(?:SawangFull|Rono16k)\.png|maps\/.+)$/i;
