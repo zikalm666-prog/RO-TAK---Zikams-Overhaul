@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RO-TAK - Zikam's Tactical Overhaul
 // @namespace    https://github.com
-// @version      0.7.6
+// @version      0.7.7
 // @description  RO-TAK C2 UI Overhaul, Right-Click Radial Menu, Guided 9-Line MEDEVAC/CAS, Squad ORBAT, MGRS Telemetry & Native Maps for RO-TAK
 // @author       Zikam (@zikaalm)
 // @icon         https://raw.githubusercontent.com/zikalm666-prog/RO-TAK---Zikams-Overhaul/main/icon-192.png
@@ -29,9 +29,9 @@
   'use strict';
 
   // config: release repo target, pinned version and cache timings
-  const SCRIPT_VERSION = '0.7.6';
+  const SCRIPT_VERSION = '0.7.7';
   const REPO_SLUG = 'zikalm666-prog/RO-TAK---Zikams-Overhaul';
-  const REPO_REF = 'v0.7.6';
+  const REPO_REF = 'v0.7.7';
   const REPO_URL = 'https://github.com/' + REPO_SLUG;
   const RAW_ROOT = 'https://raw.githubusercontent.com/' + REPO_SLUG + '/';
   const DOWNLOAD_URL = RAW_ROOT + 'main/zikam-rotak-overhaul.user.js';
@@ -686,6 +686,9 @@
 
       setStatus('SYNCING ASSETS...');
       const prepared = await inlineRepoAssets(rewriteHtml(src.text, pkg));
+      for (const cf of ['overhaul.css', 'overhaul.js']) {
+  if (codeMap.has(cf)) codeMap.set(cf, await inlineRepoAssets(codeMap.get(cf)));
+}
       setStatus('MOUNTING...');
       await mountHtml(prepared, codeMap);
       if (MODE === 'app') runPageHook(src, pkg, fromCache);

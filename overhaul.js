@@ -177,7 +177,7 @@
     if (!document.getElementById('atak-radial')) {
       const rd = document.createElement('div');
       rd.id = 'atak-radial';
-      document.body.appendChild(rd);
+      (stage || document.body).appendChild(rd);
     }
     if (!document.getElementById('atak-m-prompt')) {
       const mp = document.createElement('div');
@@ -491,6 +491,7 @@
     try { localStorage.setItem('atak-intro', '1'); } catch (_) {}
     const landingEl = document.getElementById('landing');
     if (!landingEl) return;
+    if (isElectron()) { landingEl.hidden = true; document.body.classList.remove('is-landing'); return; }
 
     if (!document.getElementById('atak-topo-bg')) {
       const bgDiv = document.createElement('div');
@@ -2135,10 +2136,11 @@
       hubTxt.setAttribute('class', 'atak-hub-txt'); hubTxt.textContent = 'ATAK';
       svg.append(subLayer, mainLayer, hub, hubTxt);
       radial.appendChild(svg);
-
-      const pad = 115;
-      const rx = Math.max(pad, Math.min(window.innerWidth - pad, e.clientX));
-      const ry = Math.max(pad, Math.min(window.innerHeight - pad, e.clientY));
+      const rect = (stage || document.body).getBoundingClientRect();
+      const padX = isElectron() ? 115 : 115;
+      const padY = isElectron() ? 105 : 115;
+      const rx = Math.max(padX, Math.min(rect.width - padX, e.clientX - rect.left));
+      const ry = Math.max(padY, Math.min(rect.height - padY, e.clientY - rect.top));
       radial.style.left = rx + 'px';
       radial.style.top = ry + 'px';
       radial.classList.add('open');
