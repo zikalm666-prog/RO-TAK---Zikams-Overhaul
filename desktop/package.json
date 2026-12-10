@@ -1,6 +1,6 @@
 {
   "name": "ro-tak-overhaul-desktop",
-  "version": "0.7.6",
+  "version": "0.7.8",
   "description": "ATAK-inspired C2 tactical overlay desktop app for RO-TAK (Zikam's Overhaul)",
   "author": "Zikam (@zikaalm)",
   "main": "main.js",
