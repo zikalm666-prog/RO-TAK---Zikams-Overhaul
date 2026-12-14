@@ -2323,16 +2323,16 @@
     const bindsBox = document.getElementById('binds');
     if (bindsBox) {
       const list = [
-        ['ATAK Radial Contextual', 'Clic derecho (mantén)'],
-        ['Pan temporal', 'Mantener Espacio'],
+        ['Contextual ATAK Radial', 'Right-click (hold)'],
+        ['Temporary pan', 'Hold Space'],
         ['Herramientas 1–9', 'V, B, T, N, W, S, M, P, E'],
-        ['Toggle Grid MGRS / Números #', 'G / H'],
-        ['Centrar mapa / Norte arriba', 'F / 0'],
-        ['Rotar mapa ±15°', '[  /  ]'],
-        ['Panel 9-Line / Squad ORBAT', 'Tab / O'],
-        ['Copiar MGRS 8 dígitos', 'Ctrl + Clic'],
-        ['Deshacer / Pegar mapa', 'Ctrl + Z / Ctrl + V'],
-        ['Borrar seleccionado / Cerrar', 'Supr / Esc']
+        ['Toggle MGRS Grid / Numbers #', 'G / H'],
+        ['Center map / North up', 'F / 0'],
+        ['Rotate map ±15°', '[  /  ]'],
+        ['9-Line / Squad ORBAT panel', 'Tab / O'],
+        ['Copy 8-digit MGRS', 'Ctrl + Click'],
+        ['Undo / Paste map', 'Ctrl + Z / Ctrl + V'],
+        ['Delete selected / Close', 'Del / Esc']
       ];
       bindsBox.textContent = '';
       list.forEach(([a, b]) => {
@@ -2361,7 +2361,7 @@
         '<div class="sys-row"><span class="sys-k">CACHE USAGE</span><span class="sys-v" id="atak-sys-cache">MEASURING...</span></div>' +
       '</div>' +
       '<div class="sys-actions">' +
-        '<button type="button" id="atak-sys-clear">Limpiar caché de mapas / build</button>' +
+        '<button type="button" id="atak-sys-clear">Clear map / build cache</button>' +
       '</div>';
 
     if (!isElectron()) {
@@ -2369,7 +2369,7 @@
       origBtn.type = 'button';
       origBtn.id = 'atak-sys-orig';
       origBtn.className = 'alt';
-      origBtn.textContent = 'Abrir en RO-TAK Original';
+      origBtn.textContent = 'Open in vanilla RO-TAK';
       origBtn.onclick = function () {
         const u = new URL(location.href);
         u.searchParams.set('rotak', 'off');
@@ -2476,10 +2476,10 @@
 
           if (isElectron() && typeof window.rotak.clearMapCache === 'function') {
             await window.rotak.clearMapCache();
-            safeToast('Caché local de mapas borrada');
+            safeToast('Local map cache cleared');
             await refreshSystemInfo();
           } else if (getMeta()) {
-            safeToast('Limpiando caché y recargando...');
+            safeToast('Clearing cache and reloading...');
             await askUserscriptSys('clear');
             const u = new URL(location.href);
             u.searchParams.delete('rotak');
@@ -2489,11 +2489,11 @@
               const keys = await window.caches.keys();
               await Promise.all(keys.map((k) => window.caches.delete(k)));
             }
-            safeToast('Caché de mapas borrada');
+            safeToast('Map cache cleared');
             await refreshSystemInfo();
           }
         } catch (err) {
-          safeToast('Error limpiando caché');
+          safeToast('Failed to clear cache');
         } finally {
           clearBtn.disabled = false;
         }

@@ -1791,3 +1791,66 @@ html.desk #atak-telemetry {
   transform: scale(0.82);
   transform-origin: bottom right;
 }
+
+/* === DESKTOP C2 POLISH (v0.7.9) === */
+html.desk #nlEdge {
+  display: none !important;
+}
+
+html.desk #toolbar,
+html.desk #menu,
+html.desk #side,
+html.desk #sympanel {
+  transform: none !important;
+}
+
+html.desk #palette,
+html.desk #drawbar,
+html.desk #selbar,
+html.desk #numbar,
+html.desk #gridbar {
+  transform: scale(0.88) !important;
+  transform-origin: top right !important;
+}
+
+html.desk #menu,
+html.desk #side,
+html.desk #sympanel {
+  top: 40px !important;
+  bottom: 8px !important;
+  left: auto !important;
+  right: 48px !important;
+  width: 270px !important;
+  max-width: calc(100% - 76px) !important;
+  max-height: calc(100% - 48px) !important;
+  color-scheme: dark !important;
+  scrollbar-color: #2b382b #090b09 !important;
+  scrollbar-width: thin !important;
+  overflow-x: hidden !important;
+}
+
+html.desk #menu::-webkit-scrollbar,
+html.desk #side::-webkit-scrollbar,
+html.desk #sympanel::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html.desk #menu::-webkit-scrollbar-track,
+html.desk #side::-webkit-scrollbar-track,
+html.desk #sympanel::-webkit-scrollbar-track {
+  background: #090b09;
+}
+html.desk #menu::-webkit-scrollbar-thumb,
+html.desk #side::-webkit-scrollbar-thumb,
+html.desk #sympanel::-webkit-scrollbar-thumb {
+  background: #2b382b;
+  border-radius: 3px;
+}
+
+html.desk #clock {
+  left: 32px !important;
+  top: 118px !important;
+}
+html.desk #stage.mm #clock {
+  top: 132px !important;
+}
